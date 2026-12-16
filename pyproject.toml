@@ -10,7 +10,7 @@ requires-python = ">=3.14"
 dependencies = []
 
 [project.scripts]
-advent-of-code-2026 = "advent_of_code_2026.main:main"
+main = "advent_of_code_2026.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]

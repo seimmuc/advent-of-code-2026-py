@@ -35,7 +35,7 @@ class Direction(Enum):
 
     @property
     def inverse(self) -> Self:
-        return DIRECTIONS_INVERSES.get(self)
+        return DIRECTIONS_INVERSES[self]
 
     @property
     def only_vertical(self) -> bool:
@@ -79,7 +79,7 @@ class Vector:
     def from_direction(direction: Direction) -> 'Vector':
         return Vector(direction.value[0], direction.value[1])
 
-    def move_in(self, direction: Direction, dist: int = 1) -> Self:
+    def move_in(self, direction: Direction, dist: int = 1) -> Vector:
         return self + Vector(direction.value[0] * dist, direction.value[1] * dist)
 
     @property
@@ -90,22 +90,22 @@ class Vector:
     def area(self):
         return abs(self.x) * abs(self.y)
 
-    def __add__(self, other: Union[Self, Direction]) -> Self:
+    def __add__(self, other: Union[Vector, Direction]) -> Vector:
         if isinstance(other, Direction):
             return self.move_in(other)
         return Vector(self.x + other.x, self.y + other.y)
 
-    def __sub__(self, other: Self) -> Self:
+    def __sub__(self, other: Self) -> Vector:
         return Vector(self.x - other.x, self.y - other.y)
 
-    def __mul__(self, multiplier: int) -> Self:
+    def __mul__(self, multiplier: int) -> Vector:
         return Vector(self.x * multiplier, self.y * multiplier)
 
     def __repr__(self) -> str:
         return f'Vector({self.x}, {self.y})'
 
-    def __eq__(self, other: Self) -> bool:
-        return other is not None and self.x == other.x and self.y == other.y
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Vector) and self.x == other.x and self.y == other.y
 
     def __hash__(self) -> int:
         return hash((self.x, self.y))
@@ -154,8 +154,8 @@ class AbsGrid(Generic[GT], ABC):
                 v = Vector(x, y)
                 yield v, self.get_cell(v)
 
-    def __eq__(self, other: Self | None) -> bool:
-        if other is None:
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, AbsGrid):
             return False
         if self.width != other.width or self.height != other.height:
             return False
@@ -183,7 +183,6 @@ class Grid(AbsGrid[GT]):
             self._width = len(line)
         elif len(line) != self._width:
             raise RuntimeError(f'cannot add line to grid: width mismatch ({len(line)} != {self._width})')
-        # noinspection PyTypeChecker
         self.lines.append(line)
 
     def is_in_bounds(self, pos: Vector) -> bool:
@@ -201,6 +200,7 @@ class LGrid(Grid[GT]):
         # noinspection PyStatementEffect
         self.lines  # type: list[list[GT]]
 
+    # noinspection method-overriding
     def add_line(self, line: list[GT]):
         if not callable(getattr(line, '__setitem__', None)):
             raise RuntimeError('line must be a list or define a __setitem__() method')
@@ -225,6 +225,7 @@ class LGrid(Grid[GT]):
             raise RuntimeError(f'cannot insert column: out of bounds (x={x})')
         if len(column) != self.height:
             raise RuntimeError(f'cannot insert column: height mismatch ({len(column)} != {self.height})')
+        # noinspection PyTypeChecker
         for i, row in enumerate(self.lines):  # type: int, list[GT]
             row.insert(x, column[i])
         self._width += 1

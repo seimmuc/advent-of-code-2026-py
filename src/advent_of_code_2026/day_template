@@ -1,4 +1,4 @@
-from common import Day, line_iterator
+from ..common import Day, line_iterator
 
 
 class Day{{day_num}}(Day):
@@ -19,6 +19,6 @@ class Day{{day_num}}(Day):
 
 
 if __name__ == '__main__':
-    from main import run_puzzle
+    from ..main import run_puzzle
     run_puzzle(day={{day_num}}, part=1, s_class=Day{{day_num}}, path_prefix='..', input_file='example_input.txt')
     run_puzzle(day={{day_num}}, part=2, s_class=Day{{day_num}}, path_prefix='..', input_file='example_input.txt')

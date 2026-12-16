@@ -6,14 +6,19 @@ from timeit import timeit
 from types import ModuleType, NoneType
 from typing import Literal, Dict, Type, Protocol
 
-from common import Day
+from .common import Day
 
 
-dir_names = {'inputs': 'inputs', 'solutions': 'solutions'}
+solutions_import_package = 'advent_of_code_2026.solutions'
+dir_paths = {
+    'inputs': Path('inputs'),
+    'solutions': Path('src/advent_of_code_2026/solutions'),
+    'template': Path('src/advent_of_code_2026')
+}
 
 
 class SolutionMethod(Protocol):
-    def __call__(self, input_str: str) -> str:
+    def __call__(self, input_str: str) -> str | None:
         pass
 
 
@@ -26,9 +31,9 @@ def generate_new_day(args: list[str]):
     except ValueError:
         print(f'Error: day number must be an integer ({args[0]})')
         return
-    py_path = Path(dir_names['solutions'], f'day{day_num}.py')
-    in_path = Path(dir_names['inputs'], f'd{day_num}.txt')
-    tm_path = Path('day_template')
+    py_path = Path(dir_paths['solutions'], f'day{day_num}.py')
+    in_path = Path(dir_paths['inputs'], f'd{day_num}.txt')
+    tm_path = Path(dir_paths['template'], 'day_template')
     if py_path.exists():
         print(f'Error: {py_path} already exists!')
         return
@@ -41,9 +46,9 @@ def generate_new_day(args: list[str]):
         in_path.touch(exist_ok=True)
 
 
-def run_puzzle(day: int, part: Literal[1, 2], version: str = None, s_module: str | ModuleType = None,
-               s_class: str | Type[Day] = None, s_inst_kwargs: Dict = None, s_instance: Day = None,
-               input_file: str = None, path_prefix: str = '', time_iters: int | None = None):
+def run_puzzle(day: int, part: Literal[1, 2], version: str | None = None, s_module: str | ModuleType | None = None,
+               s_class: str | Type[Day] | None = None, s_inst_kwargs: Dict | None = None, s_instance: Day | None = None,
+               input_file: str | None = None, path_prefix: str = '', time_iters: int | None = None):
     if part not in (1, 2):
         raise ValueError(f'Invalid part: {part}')
     if s_instance is None:
@@ -51,14 +56,13 @@ def run_puzzle(day: int, part: Literal[1, 2], version: str = None, s_module: str
             if not isinstance(s_module, ModuleType):
                 if s_module is None:
                     s_module = f'day{day}'
-                s_module = import_module(f'{dir_names["solutions"]}.{s_module}')
+                s_module = import_module(f'.{s_module}', solutions_import_package)
             if s_class is None:
                 s_class = f'Day{day}'
                 if version:
                     s_class += f'V{version}'
             s_class = getattr(s_module, s_class)
         day_class: Type[Day] = s_class
-        # noinspection PyArgumentList
         s_instance = day_class(**({} if s_inst_kwargs is None else s_inst_kwargs))
     solve_method: SolutionMethod = s_instance.solve_part1 if part == 1 else s_instance.solve_part2
 
@@ -66,7 +70,7 @@ def run_puzzle(day: int, part: Literal[1, 2], version: str = None, s_module: str
         input_file = f'd{day}.txt'
     else:
         print(f'using alternative input file "{input_file}"')
-    in_path = Path(path_prefix, dir_names['inputs'], input_file)
+    in_path = Path(path_prefix, dir_paths['inputs'], input_file)
     if not in_path.is_file():
         print(f'Error: no input file found at "{in_path}"')
         return
@@ -81,7 +85,6 @@ def run_puzzle(day: int, part: Literal[1, 2], version: str = None, s_module: str
     else:
         print(f'Solving day {day} part {part}', '' if version is None else f' (ver {version})', sep='')
         start_time = time.time()
-        # noinspection PyArgumentList
         solution_output = solve_method(input_str=puzzle_input)
         elapsed_time = time.time() - start_time
         if isinstance(solution_output, str):
