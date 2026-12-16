@@ -1,6 +1,9 @@
+import os
+import re
 import sys
 import time
 from importlib import import_module
+from itertools import count
 from pathlib import Path
 from timeit import timeit
 from types import ModuleType, NoneType
@@ -22,15 +25,26 @@ class SolutionMethod(Protocol):
         pass
 
 
+def get_last_day_num() -> int:
+    sol_regex = re.compile(r'day(\d+)\.py')
+    # inp_regex = re.compile(r'd(\d+)\.txt')
+    sol_nums = set(
+        int(m.group(1)) for m in
+        (sol_regex.fullmatch(e.name) for e in os.scandir(dir_paths['solutions']) if e.is_file())
+        if m is not None
+    )
+    return next(day - 1 for day in count(1) if day not in sol_nums)
+
+
 def generate_new_day(args: list[str]):
     if len(args) < 1:
-        print('Error: must specify day number')
-        return
-    try:
-        day_num = int(args[0])
-    except ValueError:
-        print(f'Error: day number must be an integer ({args[0]})')
-        return
+        day_num = get_last_day_num() + 1
+    else:
+        try:
+            day_num = int(args[0])
+        except ValueError:
+            print(f'Error: day number must be an integer ({args[0]})')
+            return
     py_path = Path(dir_paths['solutions'], f'day{day_num}.py')
     in_path = Path(dir_paths['inputs'], f'd{day_num}.txt')
     tm_path = Path(dir_paths['template'], 'day_template')
@@ -99,7 +113,7 @@ def run_puzzle(day: int, part: Literal[1, 2], version: str | None = None, s_modu
 
 
 def run(args: list[str]):
-    day = 1
+    day: int | None = None
     part: Literal[1, 2] = 1
     ver: str | None = None
     example_input = False
@@ -124,7 +138,7 @@ def run(args: list[str]):
             else:
                 time_iters = int(arg[1:])
     in_file = 'example_input.txt' if example_input else None
-    run_puzzle(day=day, part=part, version=ver, input_file=in_file, time_iters=time_iters)
+    run_puzzle(day=(day or get_last_day_num()), part=part, version=ver, input_file=in_file, time_iters=time_iters)
 
 
 def main():
