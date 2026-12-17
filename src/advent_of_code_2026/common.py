@@ -82,6 +82,19 @@ class Vector:
     def move_in(self, direction: Direction, dist: int = 1) -> Vector:
         return self + Vector(direction.value[0] * dist, direction.value[1] * dist)
 
+    def rotate(self, clockwise_right_angles: int) -> Vector:
+        match clockwise_right_angles % 4:
+            case 0:
+                return Vector(self.x, self.y)
+            case 1:
+                return Vector(-self.y, self.x)
+            case 2:
+                return Vector(-self.x, -self.y)
+            case 3:
+                return Vector(self.y, -self.x)
+            case _:
+                raise TypeError('clockwise_right_angles must be an int')
+
     @property
     def manhattan_distance(self) -> int:
         return abs(self.x) + abs(self.y)
@@ -109,6 +122,12 @@ class Vector:
 
     def __hash__(self) -> int:
         return hash((self.x, self.y))
+
+
+def json_default_vector(vec: Vector | object):
+    if isinstance(vec, Vector):
+        return str(vec)
+    raise TypeError(f'Cannot serialize {type(vec)} type')
 
 
 GT = TypeVar('GT')
@@ -348,7 +367,7 @@ class RotatedGrid(AbsGrid[GT]):
 
 
 class GridSearch:
-    def __init__(self, search_char: str, replace_char: str, max_count: int | None = None):
+    def __init__(self, search_char: str, replace_char: str | None, max_count: int | None = None):
         self.search_char = search_char
         self.replace_char = replace_char
         self.max_count = max_count
@@ -362,7 +381,8 @@ class GridSearch:
             if self.max_count is not None and len(self.results) + 1 > self.max_count:
                 raise RuntimeError(f'{self.__class__.__name__} found too many occurrences of {self.search_char}')
             self.results.append(Vector(x=ci, y=y))
-            line = line[:ci] + self.replace_char + line[ci + 1:]
+            if self.replace_char is not None:
+                line = line[:ci] + self.replace_char + line[ci + 1:]
             ci = line.find(self.search_char, ci + 1)
         return line
 
